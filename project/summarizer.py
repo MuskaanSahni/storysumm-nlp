@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import os
 import re
+import json
+import subprocess
+import sys
+from contextlib import redirect_stdout
 from functools import lru_cache
+from pathlib import Path
 
 from utils import clean_text
 
@@ -197,13 +202,102 @@ def _get_summarizer(model_name: str = DEFAULT_MODEL_NAME) -> PegasusSummarizer:
 
 def summarize_baseline(text: str) -> str:
     """Summarize raw dialogue with PEGASUS."""
+    if not _should_run_in_process():
+        return _summarize_in_subprocess("baseline", text=text)
+    return _summarize_baseline_in_process(text)
+
+
+def _summarize_baseline_in_process(text: str) -> str:
     return _get_summarizer().summarize(text)
 
 
 def summarize_with_context(text: str, context: str) -> str:
     """Summarize dialogue guided by structured classical NLP context."""
+    if not _should_run_in_process():
+        return _summarize_in_subprocess("guided", text=text, context=context)
+    return _summarize_with_context_in_process(text, context)
+
+
+def _summarize_with_context_in_process(text: str, context: str) -> str:
     source = _build_guided_source(text, context)
     return _get_summarizer().summarize(source, max_length=70, min_length=12)
+
+
+def _should_run_in_process() -> bool:
+    return os.getenv("PEGASUS_IN_PROCESS", "0") == "1"
+
+
+def _summarize_in_subprocess(mode: str, text: str, context: str = "") -> str:
+    """Run PEGASUS in a child process so native crashes do not kill main.py."""
+    payload = {"mode": mode, "text": text, "context": context}
+    env = os.environ.copy()
+    env["PEGASUS_IN_PROCESS"] = "1"
+    timeout = int(env.get("PEGASUS_TIMEOUT", "300"))
+
+    try:
+        completed = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--worker"],
+            input=json.dumps(payload),
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+            env=env,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"PEGASUS timed out after {timeout} seconds.") from exc
+
+    if completed.returncode != 0:
+        message = _last_nonempty_line(completed.stderr) or _last_nonempty_line(completed.stdout)
+        raise RuntimeError(
+            "PEGASUS worker crashed or exited unsuccessfully. "
+            f"Exit code: {completed.returncode}. Last message: {message}"
+        )
+
+    result_line = _find_result_line(completed.stdout)
+    if not result_line:
+        raise RuntimeError(
+            "PEGASUS worker did not return a parseable summary. "
+            f"Last message: {_last_nonempty_line(completed.stderr) or 'none'}"
+        )
+
+    result = json.loads(result_line)
+    if result.get("error"):
+        raise RuntimeError(str(result["error"]))
+    return clean_text(str(result.get("summary", "")))
+
+
+def _find_result_line(output: str) -> str:
+    for line in reversed(output.splitlines()):
+        if line.startswith("RESULT_JSON:"):
+            return line.removeprefix("RESULT_JSON:")
+    return ""
+
+
+def _last_nonempty_line(output: str) -> str:
+    for line in reversed(output.splitlines()):
+        if line.strip():
+            return line.strip()
+    return ""
+
+
+def _worker_main() -> None:
+    payload = json.loads(sys.stdin.read() or "{}")
+    mode = payload.get("mode", "baseline")
+    text = payload.get("text", "")
+    context = payload.get("context", "")
+
+    try:
+        # Keep third-party progress bars and model load reports out of stdout
+        # so the parent process can parse the final JSON line reliably.
+        with redirect_stdout(sys.stderr):
+            if mode == "guided":
+                summary = _summarize_with_context_in_process(text, context)
+            else:
+                summary = _summarize_baseline_in_process(text)
+        print("RESULT_JSON:" + json.dumps({"summary": summary}))
+    except Exception as exc:
+        print("RESULT_JSON:" + json.dumps({"error": str(exc)}))
 
 
 def _build_guided_source(text: str, context: str) -> str:
@@ -264,3 +358,8 @@ def _dedupe(values: list[str]) -> list[str]:
             seen.add(key)
             unique.append(value)
     return unique
+
+
+if __name__ == "__main__":
+    if "--worker" in sys.argv:
+        _worker_main()
