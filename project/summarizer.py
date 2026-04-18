@@ -14,6 +14,13 @@ MAX_INPUT_TOKENS = 512
 CHUNK_STRIDE = 64
 
 os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "1")
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
+os.makedirs(os.environ["MPLCONFIGDIR"], exist_ok=True)
 
 
 class PegasusSummarizer:
@@ -25,11 +32,13 @@ class PegasusSummarizer:
             import torch
 
             self._disable_optional_torchvision()
-            from transformers import PegasusForConditionalGeneration, PegasusTokenizer
+            from transformers.models.pegasus.modeling_pegasus import PegasusForConditionalGeneration
+            from transformers.models.pegasus.tokenization_pegasus_fast import PegasusTokenizerFast
 
             self._torch = torch
+            self._configure_torch_threads(torch)
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-            self.tokenizer = PegasusTokenizer.from_pretrained(model_name)
+            self.tokenizer = self._load_tokenizer(PegasusTokenizerFast, model_name)
             self.model = self._load_model(PegasusForConditionalGeneration, model_name).to(self.device)
             self.model.eval()
         except ImportError as exc:
@@ -73,7 +82,7 @@ class PegasusSummarizer:
     def _load_model(model_cls, model_name: str):
         attempts = [
             {"use_safetensors": False, "local_files_only": True},
-            {"use_safetensors": False},
+            {"use_safetensors": False, "local_files_only": False},
         ]
         errors: list[Exception] = []
         for kwargs in attempts:
@@ -83,12 +92,37 @@ class PegasusSummarizer:
                 errors.append(exc)
         raise errors[-1]
 
+    @staticmethod
+    def _load_tokenizer(tokenizer_cls, model_name: str):
+        attempts = [
+            {"local_files_only": True},
+            {"local_files_only": False},
+        ]
+        errors: list[Exception] = []
+        for kwargs in attempts:
+            try:
+                return tokenizer_cls.from_pretrained(model_name, **kwargs)
+            except Exception as exc:
+                errors.append(exc)
+        raise errors[-1]
+
+    @staticmethod
+    def _configure_torch_threads(torch_module) -> None:
+        try:
+            torch_module.set_num_threads(1)
+        except Exception:
+            pass
+        try:
+            torch_module.set_num_interop_threads(1)
+        except Exception:
+            pass
+
     def summarize(
         self,
         text: str,
         max_length: int = 80,
         min_length: int = 18,
-        num_beams: int = 5,
+        num_beams: int = 1,
     ) -> str:
         text = clean_text(text)
         if not text:
@@ -119,17 +153,21 @@ class PegasusSummarizer:
         ).to(self.device)
 
         with self._torch.no_grad():
-            output_ids = self.model.generate(
+            generation_kwargs = {
                 **inputs,
-                max_length=max_length,
-                min_length=min_length,
-                num_beams=num_beams,
-                length_penalty=1.0,
-                no_repeat_ngram_size=3,
-                early_stopping=True,
-            )
+                "max_length": max_length,
+                "min_length": min_length,
+                "num_beams": num_beams,
+                "length_penalty": 1.0,
+                "no_repeat_ngram_size": 3,
+                "do_sample": False,
+            }
+            if num_beams > 1:
+                generation_kwargs["early_stopping"] = True
+            output_ids = self.model.generate(**generation_kwargs)
 
-        return clean_text(self.tokenizer.decode(output_ids[0], skip_special_tokens=True))
+        decoded = self.tokenizer.decode(output_ids[0], skip_special_tokens=True)
+        return clean_text(decoded.replace("<n>", " "))
 
     def _encode_no_warning(self, text: str) -> list[int]:
         return self.tokenizer(
