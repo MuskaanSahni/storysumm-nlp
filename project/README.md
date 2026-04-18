@@ -15,6 +15,16 @@ SAMSum Dialogue
 
 No OpenAI API or LLM is used before PEGASUS. The decomposition step uses spaCy/NLTK/scikit-learn/networkx style classical NLP.
 
+## Dataset
+
+The default dataset is `knkarthick/samsum` from Hugging Face. Each example contains:
+
+- `id`: unique dialogue id
+- `dialogue`: messenger-style conversation
+- `summary`: human-written reference summary
+
+The default command runs the complete pipeline on the first `test` example. Use `--limit` to process more examples.
+
 ## Setup
 
 ```bash
@@ -33,7 +43,7 @@ If you already installed a newer Transformers/NumPy stack, reinstall the pinned 
 pip install "transformers>=4.40.0,<4.46.0" "numpy>=1.23.0,<2.3.0" --force-reinstall
 ```
 
-You can choose the PEGASUS checkpoint with an environment variable:
+The default final summarizer is `avanishd/pegasus-finetuned-samsum`, a PEGASUS checkpoint fine-tuned for SAMSum-style dialogue summarization. You can choose a different PEGASUS checkpoint with an environment variable:
 
 ```bash
 PEGASUS_MODEL=google/pegasus-cnn_dailymail python main.py
@@ -45,10 +55,22 @@ PEGASUS_MODEL=google/pegasus-cnn_dailymail python main.py
 python main.py
 ```
 
-Run on your own SAMSum-style dialogue:
+By default this loads the real SAMSum test split from Hugging Face (`knkarthick/samsum`) and runs one example through the complete pipeline. Run more SAMSum examples with:
+
+```bash
+python main.py --split test --sample-index 0 --limit 5 --output-file outputs/samsum_results.jsonl
+```
+
+Run on your own SAMSum-style dialogue file:
 
 ```bash
 python main.py --input-file path/to/dialogue.txt
+```
+
+Run the original built-in toy dialogue:
+
+```bash
+python main.py --sample-dialogue
 ```
 
 Run only the classical NLP stages without loading PEGASUS:

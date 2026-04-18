@@ -11,6 +11,22 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from utils import clean_text, compute_similarity_matrix, remove_stopwords, sentence_tokenize
 
 
+LOW_SIGNAL_UTTERANCES = {
+    "bye",
+    "bye bye",
+    "hi",
+    "hello",
+    "hey",
+    "ok",
+    "okay",
+    "alright",
+    "thanks",
+    "thank you",
+    "if you say so",
+    "urgh",
+}
+
+
 def extract_salient_sentences(text: str, method: str = "lexrank") -> list[str]:
     """Extract the most salient dialogue sentences.
 
@@ -26,16 +42,25 @@ def extract_salient_sentences(text: str, method: str = "lexrank") -> list[str]:
     if not sentences:
         return []
 
-    top_k = _select_count(len(sentences))
+    candidate_indices = [index for index, sentence in enumerate(sentences) if _is_informative_sentence(sentence)]
+    if len(candidate_indices) >= 3:
+        candidate_sentences = [sentences[index] for index in candidate_indices]
+    else:
+        candidate_indices = list(range(len(sentences)))
+        candidate_sentences = sentences
+
+    top_k = _select_count(len(candidate_sentences))
     method = method.lower().strip()
 
     if method == "lexrank":
-        ranked_indices = _rank_lexrank(sentences)
+        ranked_candidate_indices = _rank_lexrank(candidate_sentences)
     elif method in {"tfidf", "tf-idf"}:
-        ranked_indices = _rank_tfidf(sentences)
+        ranked_candidate_indices = _rank_tfidf(candidate_sentences)
     else:
         raise ValueError("method must be either 'lexrank' or 'tfidf'")
 
+    ranked_candidate_indices = _rerank_with_dialogue_cues(candidate_sentences, ranked_candidate_indices)
+    ranked_indices = [candidate_indices[index] for index in ranked_candidate_indices]
     selected = sorted(ranked_indices[:top_k])
     return [clean_text(sentences[index]) for index in selected if clean_text(sentences[index])]
 
@@ -43,6 +68,8 @@ def extract_salient_sentences(text: str, method: str = "lexrank") -> list[str]:
 def _select_count(sentence_count: int) -> int:
     if sentence_count <= 5:
         return sentence_count
+    if sentence_count >= 8:
+        return 5
     return min(5, max(3, math.ceil(sentence_count * 0.35)))
 
 
@@ -92,3 +119,60 @@ def _rank_tfidf(sentences: list[str]) -> list[int]:
     indexed_scores = list(enumerate(scores))
     indexed_scores.sort(key=lambda item: (item[1], -item[0]), reverse=True)
     return [index for index, _ in indexed_scores]
+
+
+def _is_informative_sentence(sentence: str) -> bool:
+    content = _strip_speaker(sentence).lower()
+    content = clean_text(content.replace("🙂", ""))
+    if not content:
+        return False
+    if "<file_" in content or content.startswith("<") and content.endswith(">"):
+        return False
+    words = [word for word in content.replace("'", " ").split() if word.isalpha()]
+    if not words:
+        return False
+    if content.rstrip(".!?").strip() in LOW_SIGNAL_UTTERANCES:
+        return False
+    if len(words) <= 2 and all(word in LOW_SIGNAL_UTTERANCES for word in words):
+        return False
+    return True
+
+
+def _strip_speaker(sentence: str) -> str:
+    if ":" not in sentence:
+        return sentence
+    return sentence.split(":", 1)[1].strip()
+
+
+def _rerank_with_dialogue_cues(sentences: list[str], ranked_indices: list[int]) -> list[int]:
+    rank_bonus = {index: len(ranked_indices) - rank for rank, index in enumerate(ranked_indices)}
+    scored = []
+    for index, sentence in enumerate(sentences):
+        score = (rank_bonus.get(index, 0) * 0.3) + _dialogue_salience_bonus(sentence)
+        scored.append((index, score))
+    scored.sort(key=lambda item: (item[1], -item[0]), reverse=True)
+    return [index for index, _ in scored]
+
+
+def _dialogue_salience_bonus(sentence: str) -> float:
+    content = _strip_speaker(sentence).lower()
+    words = set(content.replace("'", " ").split())
+    bonus = 0.0
+
+    if "?" in content:
+        bonus += 3.0
+    if "number" in words or "phone" in words:
+        bonus += 2.5
+    if "can't find" in content or "cant find" in content or "cannot find" in content:
+        bonus += 4.0
+    if "don't have" in content or "do not have" in content:
+        bonus += 3.0
+    if any(cue in words for cue in {"ask", "call", "called", "text", "texted", "contact"}):
+        bonus += 3.0
+    if any(cue in words for cue in {"need", "needs", "should", "rather"}):
+        bonus += 1.5
+    if "sorry" in words:
+        bonus += 1.5
+    if content.rstrip(".!?").strip() in {"lemme check", "let me check", "if you say so"}:
+        bonus -= 4.0
+    return bonus

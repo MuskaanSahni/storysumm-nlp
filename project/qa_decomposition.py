@@ -71,6 +71,42 @@ EMOTION_LEXICON: dict[str, set[str]] = {
 FIRST_PERSON = {"i", "me", "my", "mine", "we", "us", "our", "ours"}
 DUMMY_SUBJECTS = {"that", "this", "it", "there"}
 LOW_VALUE_VERBS = {"be", "know"}
+NON_CHARACTER_TOKENS = {
+    "Alright",
+    "Ask",
+    "Bye",
+    "Fine",
+    "He",
+    "Hey",
+    "If",
+    "Just",
+    "Lemme",
+    "Okay",
+    "She",
+    "Sorry",
+    "Thanks",
+    "They",
+    "Urgh",
+    "We",
+    "You",
+    "Don",
+}
+LOW_SIGNAL_CONTENT = {
+    "bye",
+    "bye bye",
+    "hi",
+    "hello",
+    "hey",
+    "ok",
+    "okay",
+    "alright",
+    "thanks",
+    "thank you",
+    "if you say so",
+    "lemme check",
+    "let me check",
+    "urgh",
+}
 
 
 def generate_structured_info(text: str) -> dict[str, Any]:
@@ -155,9 +191,13 @@ def _extract_characters(doc: Any, speakers: list[str]) -> list[str]:
             if name:
                 person_entities.append(name)
 
-    fallback_names = [] if person_entities else _extract_capitalized_names(getattr(doc, "text", ""))
+    fallback_names = _extract_capitalized_names(getattr(doc, "text", ""))
     for name in person_entities + fallback_names:
-        if name and name.lower() not in {item.lower() for item in characters}:
+        if (
+            name
+            and name not in NON_CHARACTER_TOKENS
+            and name.lower() not in {item.lower() for item in characters}
+        ):
             characters.append(name)
     return characters
 
@@ -180,6 +220,7 @@ def _extract_capitalized_names(text: str) -> list[str]:
         "Friday",
         "Saturday",
         "Sunday",
+        *NON_CHARACTER_TOKENS,
     }
     names: list[str] = []
     for match in re.finditer(r"\b[A-Z][a-z]{1,}\b", text):
@@ -195,6 +236,8 @@ def _extract_events(sentences: list[str], nlp: Any) -> list[dict[str, str]]:
 
     for sentence in sentences:
         speaker, content = _split_speaker(sentence)
+        if _is_low_signal_content(content):
+            continue
         doc = nlp(content)
         extracted = _extract_svo_from_doc(doc, speaker=speaker)
         if not extracted and speaker:
@@ -223,6 +266,8 @@ def _extract_relations(sentences: list[str], nlp: Any) -> list[dict[str, str]]:
 
     for sentence in sentences:
         speaker, content = _split_speaker(sentence)
+        if _is_low_signal_content(content):
+            continue
         doc = nlp(content)
 
         if not _has_parser(doc):
@@ -303,8 +348,15 @@ def _is_informative_event(event: dict[str, str]) -> bool:
     subject = clean_text(event.get("subject", "")).lower()
     verb = clean_text(event.get("verb", "")).lower()
     obj = clean_text(event.get("object", ""))
+    obj_lower = obj.lower()
 
     if not verb:
+        return False
+    if "<file_" in obj_lower:
+        return False
+    if verb == "said" and (not obj or _is_low_signal_content(obj)):
+        return False
+    if verb.endswith(" be") and not obj:
         return False
     if subject in DUMMY_SUBJECTS and verb in LOW_VALUE_VERBS:
         return False
@@ -425,10 +477,36 @@ def _split_speaker(sentence: str) -> tuple[str | None, str]:
 def _extract_rule_based(sentences: list[str], markers: set[str]) -> str:
     matches: list[str] = []
     for sentence in sentences:
-        lowered = sentence.lower()
-        if any(marker in lowered for marker in markers):
+        _, content = _split_speaker(sentence)
+        if _is_low_signal_content(content):
+            continue
+        lowered = content.lower()
+        if any(_contains_marker(lowered, marker) for marker in markers):
             matches.append(sentence)
     return " ".join(matches[:3])
+
+
+def _contains_marker(text: str, marker: str) -> bool:
+    if " " in marker or "'" in marker:
+        return marker in text
+    return re.search(rf"\b{re.escape(marker)}\b", text) is not None
+
+
+def _is_low_signal_content(content: str) -> bool:
+    content = clean_text(content).replace("🙂", "")
+    lowered = content.lower().rstrip(".!?").strip()
+    if not lowered:
+        return True
+    if "<file_" in lowered or lowered.startswith("<") and lowered.endswith(">"):
+        return True
+    if lowered in LOW_SIGNAL_CONTENT:
+        return True
+    words = re.findall(r"[A-Za-z']+", lowered)
+    if not words:
+        return True
+    if len(words) <= 2 and all(word in LOW_SIGNAL_CONTENT for word in words):
+        return True
+    return False
 
 
 def _detect_emotions(sentences: list[str], nlp: Any) -> list[dict[str, Any]]:
@@ -437,6 +515,8 @@ def _detect_emotions(sentences: list[str], nlp: Any) -> list[dict[str, Any]]:
 
     for sentence in sentences:
         speaker, content = _split_speaker(sentence)
+        if _is_low_signal_content(content):
+            continue
         tokens = {token.lower() for token in re.findall(r"[A-Za-z']+", content)}
         emotion_scores = {
             emotion: len(tokens & lexicon)

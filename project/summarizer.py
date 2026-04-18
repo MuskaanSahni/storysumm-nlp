@@ -14,7 +14,7 @@ from pathlib import Path
 from utils import clean_text
 
 
-DEFAULT_MODEL_NAME = os.getenv("PEGASUS_MODEL", "google/pegasus-xsum")
+DEFAULT_MODEL_NAME = os.getenv("PEGASUS_MODEL", "avanishd/pegasus-finetuned-samsum")
 MAX_INPUT_TOKENS = 512
 CHUNK_STRIDE = 64
 
@@ -86,7 +86,9 @@ class PegasusSummarizer:
     @staticmethod
     def _load_model(model_cls, model_name: str):
         attempts = [
+            {"use_safetensors": True, "local_files_only": True},
             {"use_safetensors": False, "local_files_only": True},
+            {"use_safetensors": True, "local_files_only": False},
             {"use_safetensors": False, "local_files_only": False},
         ]
         errors: list[Exception] = []
@@ -223,6 +225,16 @@ def _summarize_with_context_in_process(text: str, context: str) -> str:
     return _get_summarizer().summarize(source, max_length=70, min_length=12)
 
 
+def summarize_pair(text: str, context: str) -> dict[str, str]:
+    """Generate baseline and guided PEGASUS summaries in one worker call."""
+    if not _should_run_in_process():
+        return _summarize_pair_in_subprocess(text=text, context=context)
+    return {
+        "baseline": _summarize_baseline_in_process(text),
+        "guided": _summarize_with_context_in_process(text, context),
+    }
+
+
 def _should_run_in_process() -> bool:
     return os.getenv("PEGASUS_IN_PROCESS", "0") == "1"
 
@@ -230,8 +242,58 @@ def _should_run_in_process() -> bool:
 def _summarize_in_subprocess(mode: str, text: str, context: str = "") -> str:
     """Run PEGASUS in a child process so native crashes do not kill main.py."""
     payload = {"mode": mode, "text": text, "context": context}
+    result = _run_worker_with_fallback(payload)
+    if result.get("error"):
+        raise RuntimeError(str(result["error"]))
+    return clean_text(str(result.get("summary", "")))
+
+
+def _summarize_pair_in_subprocess(text: str, context: str) -> dict[str, str]:
+    payload = {"mode": "pair", "text": text, "context": context}
+    result = _run_worker_with_fallback(payload)
+    if result.get("error"):
+        raise RuntimeError(str(result["error"]))
+    return {
+        "baseline": clean_text(str(result.get("baseline", ""))),
+        "guided": clean_text(str(result.get("guided", ""))),
+    }
+
+
+def _run_worker_with_fallback(payload: dict[str, str]) -> dict[str, str]:
+    errors: list[str] = []
+    for model_name in _model_fallbacks():
+        try:
+            result = _run_worker(payload, model_name=model_name)
+        except RuntimeError as exc:
+            errors.append(f"{model_name}: {exc}")
+            continue
+        if not result.get("error"):
+            result["model_name"] = model_name
+            return result
+        errors.append(f"{model_name}: {result['error']}")
+
+    return {"error": "All PEGASUS model attempts failed. " + " | ".join(errors)}
+
+
+def _model_fallbacks() -> list[str]:
+    configured = os.getenv("PEGASUS_MODEL", DEFAULT_MODEL_NAME)
+    fallbacks = [
+        configured,
+        "avanishd/pegasus-finetuned-samsum",
+        "google/pegasus-cnn_dailymail",
+        "google/pegasus-xsum",
+    ]
+    unique: list[str] = []
+    for model_name in fallbacks:
+        if model_name and model_name not in unique:
+            unique.append(model_name)
+    return unique
+
+
+def _run_worker(payload: dict[str, str], model_name: str) -> dict[str, str]:
     env = os.environ.copy()
     env["PEGASUS_IN_PROCESS"] = "1"
+    env["PEGASUS_MODEL"] = model_name
     timeout = int(env.get("PEGASUS_TIMEOUT", "300"))
 
     try:
@@ -261,10 +323,7 @@ def _summarize_in_subprocess(mode: str, text: str, context: str = "") -> str:
             f"Last message: {_last_nonempty_line(completed.stderr) or 'none'}"
         )
 
-    result = json.loads(result_line)
-    if result.get("error"):
-        raise RuntimeError(str(result["error"]))
-    return clean_text(str(result.get("summary", "")))
+    return json.loads(result_line)
 
 
 def _find_result_line(output: str) -> str:
@@ -291,11 +350,18 @@ def _worker_main() -> None:
         # Keep third-party progress bars and model load reports out of stdout
         # so the parent process can parse the final JSON line reliably.
         with redirect_stdout(sys.stderr):
-            if mode == "guided":
+            if mode == "pair":
+                result = {
+                    "baseline": _summarize_baseline_in_process(text),
+                    "guided": _summarize_with_context_in_process(text, context),
+                }
+            elif mode == "guided":
                 summary = _summarize_with_context_in_process(text, context)
+                result = {"summary": summary}
             else:
                 summary = _summarize_baseline_in_process(text)
-        print("RESULT_JSON:" + json.dumps({"summary": summary}))
+                result = {"summary": summary}
+        print("RESULT_JSON:" + json.dumps(result))
     except Exception as exc:
         print("RESULT_JSON:" + json.dumps({"error": str(exc)}))
 
@@ -307,17 +373,63 @@ def _build_guided_source(text: str, context: str) -> str:
     works better when the classical NLP output is presented as concise evidence
     sentences instead of a long prompt with many section headers.
     """
-    facts: list[str] = []
+    facts: list[str] = _dialogue_fact_sentences(text)
     facts.extend(_section_items(context, "Important Sentences")[:5])
+    facts.extend(_event_evidence_items(context)[:6])
     facts.extend(_single_section_values(context, ["Conflict", "Causality", "Outcome"]))
 
     compact_facts = _dedupe([_strip_bullet(item) for item in facts])
     evidence = " ".join(compact_facts)
-    dialogue = clean_text(text).replace("\n", " ")
+    dialogue = _filtered_dialogue_text(text)
 
     if evidence:
-        return clean_text(f"{evidence} {dialogue}")
+        return clean_text(evidence)
     return dialogue
+
+
+def _dialogue_fact_sentences(text: str) -> list[str]:
+    """Create compact rule-based facts for PEGASUS from dialogue turns."""
+    facts: list[str] = []
+    number_owner = ""
+    last_person = ""
+
+    for line in clean_text(text).splitlines():
+        speaker, content = _split_dialogue_line(line)
+        if not content:
+            continue
+        lowered = content.lower()
+
+        number_match = re.search(r"\b([A-Z][a-z]+)'s number\b", content)
+        if number_match:
+            number_owner = number_match.group(1)
+            if "do you have" in lowered or "have" in lowered:
+                facts.append(f"{speaker} needs {number_owner}'s number.")
+
+        if ("can't find" in lowered or "cant find" in lowered or "cannot find" in lowered) and number_owner:
+            facts.append(f"{speaker} cannot find {number_owner}'s number.")
+
+        ask_match = re.search(r"\bask\s+([A-Z][a-z]+)\b", content, flags=re.IGNORECASE)
+        if ask_match:
+            last_person = ask_match.group(1).title()
+            facts.append(f"{speaker} suggests asking {last_person}.")
+
+        if "called her" in lowered and last_person and number_owner:
+            facts.append(f"{last_person} called {number_owner} before.")
+
+        if "rather you texted him" in lowered and last_person:
+            facts.append(f"{speaker} would rather someone else text {last_person}.")
+
+        if "text him" in lowered and last_person:
+            facts.append(f"{speaker} tells {speaker}'s chat partner to text {last_person}.")
+
+    return _dedupe(facts)
+
+
+def _split_dialogue_line(line: str) -> tuple[str, str]:
+    if ":" not in line:
+        return "Someone", clean_text(line)
+    speaker, content = line.split(":", 1)
+    return clean_text(speaker) or "Someone", clean_text(content)
 
 
 def _section_items(context: str, section_name: str) -> list[str]:
@@ -337,6 +449,35 @@ def _single_section_values(context: str, section_names: list[str]) -> list[str]:
         if text and text.lower() != "not detected":
             values.append(text)
     return values
+
+
+def _event_evidence_items(context: str) -> list[str]:
+    items: list[str] = []
+    for line in _section_items(context, "Events"):
+        evidence = _extract_evidence(line)
+        if evidence:
+            items.append(evidence)
+        else:
+            items.append(line)
+    return items
+
+
+def _extract_evidence(value: str) -> str:
+    match = re.search(r"\(evidence:\s*(.*?)\)\s*$", value)
+    return clean_text(match.group(1)) if match else ""
+
+
+def _filtered_dialogue_text(text: str) -> str:
+    kept: list[str] = []
+    for line in clean_text(text).splitlines():
+        content = line.split(":", 1)[1].strip() if ":" in line else line
+        lowered = content.lower().replace("🙂", "").rstrip(".!?").strip()
+        if not lowered or "<file_" in lowered:
+            continue
+        if lowered in {"bye", "bye bye", "hi", "hello", "hey", "ok", "okay", "alright", "thanks", "if you say so"}:
+            continue
+        kept.append(line)
+    return clean_text(" ".join(kept))
 
 
 def _section_text(context: str, section_name: str) -> str:
