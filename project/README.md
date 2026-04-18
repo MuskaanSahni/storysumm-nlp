@@ -27,6 +27,18 @@ python -m nltk.downloader punkt punkt_tab stopwords vader_lexicon
 
 The code includes fallbacks for missing NLTK data and a blank spaCy pipeline, but `en_core_web_sm` is strongly recommended because NER and dependency parsing are needed for the best structured extraction.
 
+If you already installed `transformers 5.x`, downgrade to the pinned 4.x line before running PEGASUS:
+
+```bash
+pip install "transformers>=4.40.0,<5.0.0" --force-reinstall
+```
+
+You can choose the PEGASUS checkpoint with an environment variable:
+
+```bash
+PEGASUS_MODEL=google/pegasus-cnn_dailymail python main.py
+```
+
 ## Run
 
 ```bash

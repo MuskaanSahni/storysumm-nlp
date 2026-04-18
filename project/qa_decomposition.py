@@ -69,6 +69,8 @@ EMOTION_LEXICON: dict[str, set[str]] = {
 }
 
 FIRST_PERSON = {"i", "me", "my", "mine", "we", "us", "our", "ours"}
+DUMMY_SUBJECTS = {"that", "this", "it", "there"}
+LOW_VALUE_VERBS = {"be", "know"}
 
 
 def generate_structured_info(text: str) -> dict[str, Any]:
@@ -199,6 +201,8 @@ def _extract_events(sentences: list[str], nlp: Any) -> list[dict[str, str]]:
             extracted = _fallback_speaker_event(content, speaker)
 
         for event in extracted:
+            if not _is_informative_event(event):
+                continue
             key = (
                 event.get("subject", "").lower(),
                 event.get("verb", "").lower(),
@@ -236,6 +240,8 @@ def _extract_relations(sentences: list[str], nlp: Any) -> list[dict[str, str]]:
             continue
 
         for event in _extract_svo_from_doc(doc, speaker=speaker):
+            if not _is_informative_event(event):
+                continue
             relation = {
                 "subject": event["subject"],
                 "relation": event["verb"],
@@ -276,6 +282,8 @@ def _extract_svo_from_doc(doc: Any, speaker: str | None = None) -> list[dict[str
 
         if not subject and token.dep_ == "ROOT":
             subject = _find_subject_in_ancestors(token)
+        if not subject:
+            subject = _find_subject_in_ancestors(token)
         subject_text = _resolve_subject(_span_text(subject), speaker)
         object_text = _span_text(obj)
 
@@ -289,6 +297,22 @@ def _extract_svo_from_doc(doc: Any, speaker: str | None = None) -> list[dict[str
             )
 
     return events
+
+
+def _is_informative_event(event: dict[str, str]) -> bool:
+    subject = clean_text(event.get("subject", "")).lower()
+    verb = clean_text(event.get("verb", "")).lower()
+    obj = clean_text(event.get("object", ""))
+
+    if not verb:
+        return False
+    if subject in DUMMY_SUBJECTS and verb in LOW_VALUE_VERBS:
+        return False
+    if subject == "unspecified" and (not obj or obj.lower() in {"them", "it", "this", "that"}):
+        return False
+    if verb in LOW_VALUE_VERBS and not obj:
+        return False
+    return True
 
 
 def _fallback_speaker_event(content: str, speaker: str) -> list[dict[str, str]]:

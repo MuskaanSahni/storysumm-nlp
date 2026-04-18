@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import os
+import re
 from functools import lru_cache
 
 from utils import clean_text
 
 
-DEFAULT_MODEL_NAME = "google/pegasus-xsum"
+DEFAULT_MODEL_NAME = os.getenv("PEGASUS_MODEL", "google/pegasus-xsum")
 MAX_INPUT_TOKENS = 512
 CHUNK_STRIDE = 64
+
+os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
 
 
 class PegasusSummarizer:
@@ -26,7 +30,7 @@ class PegasusSummarizer:
             self._torch = torch
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
             self.tokenizer = PegasusTokenizer.from_pretrained(model_name)
-            self.model = PegasusForConditionalGeneration.from_pretrained(model_name).to(self.device)
+            self.model = self._load_model(PegasusForConditionalGeneration, model_name).to(self.device)
             self.model.eval()
         except ImportError as exc:
             raise RuntimeError(
@@ -36,7 +40,8 @@ class PegasusSummarizer:
         except Exception as exc:
             raise RuntimeError(
                 "Unable to load PEGASUS. Install dependencies and ensure the "
-                f"'{model_name}' model is available locally or downloadable."
+                f"'{model_name}' model is available locally or downloadable. "
+                f"Original error: {exc}"
             ) from exc
 
     @staticmethod
@@ -64,6 +69,20 @@ class PegasusSummarizer:
         except Exception:
             return
 
+    @staticmethod
+    def _load_model(model_cls, model_name: str):
+        attempts = [
+            {"use_safetensors": False, "local_files_only": True},
+            {"use_safetensors": False},
+        ]
+        errors: list[Exception] = []
+        for kwargs in attempts:
+            try:
+                return model_cls.from_pretrained(model_name, **kwargs)
+            except Exception as exc:
+                errors.append(exc)
+        raise errors[-1]
+
     def summarize(
         self,
         text: str,
@@ -75,7 +94,7 @@ class PegasusSummarizer:
         if not text:
             return ""
 
-        input_ids = self.tokenizer(text, add_special_tokens=True, truncation=False)["input_ids"]
+        input_ids = self._encode_no_warning(text)
         if len(input_ids) <= MAX_INPUT_TOKENS:
             return self._generate(text, max_length=max_length, min_length=min_length, num_beams=num_beams)
 
@@ -86,7 +105,7 @@ class PegasusSummarizer:
         combined = clean_text(" ".join(summary for summary in chunk_summaries if summary))
         if not combined:
             return ""
-        if len(self.tokenizer(combined, add_special_tokens=True, truncation=False)["input_ids"]) <= MAX_INPUT_TOKENS:
+        if len(self._encode_no_warning(combined)) <= MAX_INPUT_TOKENS:
             return self._generate(combined, max_length=max_length, min_length=min_length, num_beams=num_beams)
         return clean_text(combined)
 
@@ -111,6 +130,14 @@ class PegasusSummarizer:
             )
 
         return clean_text(self.tokenizer.decode(output_ids[0], skip_special_tokens=True))
+
+    def _encode_no_warning(self, text: str) -> list[int]:
+        return self.tokenizer(
+            text,
+            add_special_tokens=True,
+            truncation=False,
+            verbose=False,
+        )["input_ids"]
 
     def _chunk_text_by_tokens(self, input_ids: list[int]) -> list[str]:
         chunks: list[str] = []
@@ -137,5 +164,65 @@ def summarize_baseline(text: str) -> str:
 
 def summarize_with_context(text: str, context: str) -> str:
     """Summarize dialogue guided by structured classical NLP context."""
-    prompt = f"Context:\n{clean_text(context)}\n\nDialogue:\n{clean_text(text)}"
-    return _get_summarizer().summarize(prompt)
+    source = _build_guided_source(text, context)
+    return _get_summarizer().summarize(source, max_length=70, min_length=12)
+
+
+def _build_guided_source(text: str, context: str) -> str:
+    """Convert structured context into a compact PEGASUS-friendly document.
+
+    PEGASUS is a summarization model, not an instruction-following model. It
+    works better when the classical NLP output is presented as concise evidence
+    sentences instead of a long prompt with many section headers.
+    """
+    facts: list[str] = []
+    facts.extend(_section_items(context, "Important Sentences")[:5])
+    facts.extend(_single_section_values(context, ["Conflict", "Causality", "Outcome"]))
+
+    compact_facts = _dedupe([_strip_bullet(item) for item in facts])
+    evidence = " ".join(compact_facts)
+    dialogue = clean_text(text).replace("\n", " ")
+
+    if evidence:
+        return clean_text(f"{evidence} {dialogue}")
+    return dialogue
+
+
+def _section_items(context: str, section_name: str) -> list[str]:
+    section_text = _section_text(context, section_name)
+    items = []
+    for line in section_text.splitlines():
+        line = _strip_bullet(line)
+        if line and line.lower() != "not detected":
+            items.append(line)
+    return items
+
+
+def _single_section_values(context: str, section_names: list[str]) -> list[str]:
+    values: list[str] = []
+    for section_name in section_names:
+        text = clean_text(_section_text(context, section_name).replace("\n", " "))
+        if text and text.lower() != "not detected":
+            values.append(text)
+    return values
+
+
+def _section_text(context: str, section_name: str) -> str:
+    pattern = rf"(?ms)^{re.escape(section_name)}:\s*(.*?)(?=^[A-Za-z][A-Za-z ]+:\s*$|\Z)"
+    match = re.search(pattern, context)
+    return match.group(1).strip() if match else ""
+
+
+def _strip_bullet(value: str) -> str:
+    return clean_text(re.sub(r"^\s*[*-]\s*", "", value))
+
+
+def _dedupe(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    unique: list[str] = []
+    for value in values:
+        key = value.lower()
+        if value and key not in seen:
+            seen.add(key)
+            unique.append(value)
+    return unique
