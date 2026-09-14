@@ -1,0 +1,1225 @@
+{
+  "dataset": {
+    "name": "CK+ (Extended Cohn-Kanade), peak-frame still images",
+    "images_total_before_filtering": 920,
+    "images_used": 902,
+    "subjects": 123,
+    "dropped_classes": [
+      "contempt"
+    ],
+    "class_counts": {
+      "anger": 45,
+      "disgust": 59,
+      "fear": 25,
+      "happiness": 69,
+      "neutral": 593,
+      "sadness": 28,
+      "surprise": 83
+    },
+    "majority_class_baseline_accuracy": 0.6574
+  },
+  "facs": {
+    "decision_rule": "B -- obligatory emotion-specific AU",
+    "hyperparameters": {
+      "tau_au": 0.3,
+      "tau_au5B_surprise": 0.2,
+      "tau_neutral": 0.2,
+      "s_min_rule_a_only": 0.5
+    },
+    "unobservable_aus": [
+      6,
+      9
+    ],
+    "obligatory_aus_per_emotion": {
+      "happiness": [
+        12
+      ],
+      "sadness": [
+        15
+      ],
+      "surprise": [
+        2,
+        26
+      ],
+      "fear": [
+        20
+      ],
+      "anger": [
+        23
+      ],
+      "disgust": [
+        17
+      ]
+    },
+    "au_diagnostics": {
+      "AU1": {
+        "name": "Inner Brow Raiser",
+        "blendshape_channels": [
+          "browInnerUp"
+        ],
+        "max_intensity_over_test_set": 0.9746,
+        "mean_intensity_over_test_set": 0.0854,
+        "activation_rate_over_test_set": 0.1064,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0023,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0014,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.2452,
+            "activation_rate": 0.4
+          },
+          "happiness": {
+            "mean_intensity": 0.0153,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0344,
+            "activation_rate": 0.0236
+          },
+          "sadness": {
+            "mean_intensity": 0.1263,
+            "activation_rate": 0.2143
+          },
+          "surprise": {
+            "mean_intensity": 0.5511,
+            "activation_rate": 0.7952
+          }
+        }
+      },
+      "AU2": {
+        "name": "Outer Brow Raiser",
+        "blendshape_channels": [
+          "browOuterUpLeft",
+          "browOuterUpRight"
+        ],
+        "max_intensity_over_test_set": 0.9459,
+        "mean_intensity_over_test_set": 0.0992,
+        "activation_rate_over_test_set": 0.1064,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0095,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0207,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0965,
+            "activation_rate": 0.08
+          },
+          "happiness": {
+            "mean_intensity": 0.0244,
+            "activation_rate": 0.0145
+          },
+          "neutral": {
+            "mean_intensity": 0.06,
+            "activation_rate": 0.0388
+          },
+          "sadness": {
+            "mean_intensity": 0.0463,
+            "activation_rate": 0.0357
+          },
+          "surprise": {
+            "mean_intensity": 0.5646,
+            "activation_rate": 0.8313
+          }
+        }
+      },
+      "AU4": {
+        "name": "Brow Lowerer",
+        "blendshape_channels": [
+          "browDownLeft",
+          "browDownRight"
+        ],
+        "max_intensity_over_test_set": 0.9347,
+        "mean_intensity_over_test_set": 0.1718,
+        "activation_rate_over_test_set": 0.2173,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.4453,
+            "activation_rate": 0.7333
+          },
+          "disgust": {
+            "mean_intensity": 0.3902,
+            "activation_rate": 0.6102
+          },
+          "fear": {
+            "mean_intensity": 0.1107,
+            "activation_rate": 0.12
+          },
+          "happiness": {
+            "mean_intensity": 0.2692,
+            "activation_rate": 0.3768
+          },
+          "neutral": {
+            "mean_intensity": 0.1435,
+            "activation_rate": 0.1535
+          },
+          "sadness": {
+            "mean_intensity": 0.1903,
+            "activation_rate": 0.25
+          },
+          "surprise": {
+            "mean_intensity": 0.0014,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU5": {
+        "name": "Upper Lid Raiser",
+        "blendshape_channels": [
+          "eyeWideLeft",
+          "eyeWideRight"
+        ],
+        "max_intensity_over_test_set": 0.4962,
+        "mean_intensity_over_test_set": 0.0235,
+        "activation_rate_over_test_set": 0.0111,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0066,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0035,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0634,
+            "activation_rate": 0.04
+          },
+          "happiness": {
+            "mean_intensity": 0.0081,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0104,
+            "activation_rate": 0.0
+          },
+          "sadness": {
+            "mean_intensity": 0.0083,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.1468,
+            "activation_rate": 0.1084
+          }
+        }
+      },
+      "AU6": {
+        "name": "Cheek Raiser",
+        "blendshape_channels": [
+          "cheekSquintLeft",
+          "cheekSquintRight"
+        ],
+        "max_intensity_over_test_set": 0.0,
+        "mean_intensity_over_test_set": 0.0,
+        "activation_rate_over_test_set": 0.0,
+        "observable": false,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "happiness": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "sadness": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU7": {
+        "name": "Lid Tightener",
+        "blendshape_channels": [
+          "eyeSquintLeft",
+          "eyeSquintRight"
+        ],
+        "max_intensity_over_test_set": 0.8713,
+        "mean_intensity_over_test_set": 0.3337,
+        "activation_rate_over_test_set": 0.5144,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.4965,
+            "activation_rate": 0.8444
+          },
+          "disgust": {
+            "mean_intensity": 0.5976,
+            "activation_rate": 0.9831
+          },
+          "fear": {
+            "mean_intensity": 0.2645,
+            "activation_rate": 0.32
+          },
+          "happiness": {
+            "mean_intensity": 0.5314,
+            "activation_rate": 0.9565
+          },
+          "neutral": {
+            "mean_intensity": 0.3079,
+            "activation_rate": 0.4637
+          },
+          "sadness": {
+            "mean_intensity": 0.3161,
+            "activation_rate": 0.5357
+          },
+          "surprise": {
+            "mean_intensity": 0.1044,
+            "activation_rate": 0.0482
+          }
+        }
+      },
+      "AU9": {
+        "name": "Nose Wrinkler",
+        "blendshape_channels": [
+          "noseSneerLeft",
+          "noseSneerRight"
+        ],
+        "max_intensity_over_test_set": 0.0,
+        "mean_intensity_over_test_set": 0.0,
+        "activation_rate_over_test_set": 0.0,
+        "observable": false,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "happiness": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "sadness": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.0,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU12": {
+        "name": "Lip Corner Puller",
+        "blendshape_channels": [
+          "mouthSmileLeft",
+          "mouthSmileRight"
+        ],
+        "max_intensity_over_test_set": 0.9871,
+        "mean_intensity_over_test_set": 0.1151,
+        "activation_rate_over_test_set": 0.1264,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0821,
+            "activation_rate": 0.0889
+          },
+          "disgust": {
+            "mean_intensity": 0.1257,
+            "activation_rate": 0.1695
+          },
+          "fear": {
+            "mean_intensity": 0.2371,
+            "activation_rate": 0.28
+          },
+          "happiness": {
+            "mean_intensity": 0.9249,
+            "activation_rate": 1.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0365,
+            "activation_rate": 0.0388
+          },
+          "sadness": {
+            "mean_intensity": 0.0038,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.0152,
+            "activation_rate": 0.012
+          }
+        }
+      },
+      "AU15": {
+        "name": "Lip Corner Depressor",
+        "blendshape_channels": [
+          "mouthFrownLeft",
+          "mouthFrownRight"
+        ],
+        "max_intensity_over_test_set": 0.5686,
+        "mean_intensity_over_test_set": 0.0104,
+        "activation_rate_over_test_set": 0.0022,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0179,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0016,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0544,
+            "activation_rate": 0.04
+          },
+          "happiness": {
+            "mean_intensity": 0.0005,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0083,
+            "activation_rate": 0.0
+          },
+          "sadness": {
+            "mean_intensity": 0.0665,
+            "activation_rate": 0.0357
+          },
+          "surprise": {
+            "mean_intensity": 0.0033,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU17": {
+        "name": "Chin Raiser",
+        "blendshape_channels": [
+          "mouthShrugLower"
+        ],
+        "max_intensity_over_test_set": 0.9668,
+        "mean_intensity_over_test_set": 0.0836,
+        "activation_rate_over_test_set": 0.0953,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.2777,
+            "activation_rate": 0.4222
+          },
+          "disgust": {
+            "mean_intensity": 0.1519,
+            "activation_rate": 0.2034
+          },
+          "fear": {
+            "mean_intensity": 0.0065,
+            "activation_rate": 0.0
+          },
+          "happiness": {
+            "mean_intensity": 0.005,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0749,
+            "activation_rate": 0.0742
+          },
+          "sadness": {
+            "mean_intensity": 0.3171,
+            "activation_rate": 0.3929
+          },
+          "surprise": {
+            "mean_intensity": 0.0019,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU20": {
+        "name": "Lip Stretcher",
+        "blendshape_channels": [
+          "mouthStretchLeft",
+          "mouthStretchRight"
+        ],
+        "max_intensity_over_test_set": 0.9052,
+        "mean_intensity_over_test_set": 0.0324,
+        "activation_rate_over_test_set": 0.0233,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0095,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0079,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.4107,
+            "activation_rate": 0.6
+          },
+          "happiness": {
+            "mean_intensity": 0.1083,
+            "activation_rate": 0.0725
+          },
+          "neutral": {
+            "mean_intensity": 0.0165,
+            "activation_rate": 0.0017
+          },
+          "sadness": {
+            "mean_intensity": 0.0173,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.0042,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU23": {
+        "name": "Lip Tightener",
+        "blendshape_channels": [
+          "mouthPressLeft",
+          "mouthPressRight"
+        ],
+        "max_intensity_over_test_set": 0.4141,
+        "mean_intensity_over_test_set": 0.0769,
+        "activation_rate_over_test_set": 0.02,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.1162,
+            "activation_rate": 0.0667
+          },
+          "disgust": {
+            "mean_intensity": 0.058,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0523,
+            "activation_rate": 0.0
+          },
+          "happiness": {
+            "mean_intensity": 0.1445,
+            "activation_rate": 0.029
+          },
+          "neutral": {
+            "mean_intensity": 0.0791,
+            "activation_rate": 0.0219
+          },
+          "sadness": {
+            "mean_intensity": 0.031,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.0193,
+            "activation_rate": 0.0
+          }
+        }
+      },
+      "AU26": {
+        "name": "Jaw Drop",
+        "blendshape_channels": [
+          "jawOpen"
+        ],
+        "max_intensity_over_test_set": 0.8909,
+        "mean_intensity_over_test_set": 0.065,
+        "activation_rate_over_test_set": 0.0854,
+        "observable": true,
+        "per_true_class": {
+          "anger": {
+            "mean_intensity": 0.0109,
+            "activation_rate": 0.0
+          },
+          "disgust": {
+            "mean_intensity": 0.0051,
+            "activation_rate": 0.0
+          },
+          "fear": {
+            "mean_intensity": 0.0381,
+            "activation_rate": 0.0
+          },
+          "happiness": {
+            "mean_intensity": 0.046,
+            "activation_rate": 0.0
+          },
+          "neutral": {
+            "mean_intensity": 0.0047,
+            "activation_rate": 0.0
+          },
+          "sadness": {
+            "mean_intensity": 0.008,
+            "activation_rate": 0.0
+          },
+          "surprise": {
+            "mean_intensity": 0.6105,
+            "activation_rate": 0.9277
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "faces_detected": 902,
+      "faces_missed": 0,
+      "seconds_total": 15.66,
+      "ms_per_image": 17.36
+    },
+    "metrics": {
+      "accuracy": 0.7472283813747228,
+      "balanced_accuracy": 0.48778356152794994,
+      "cohen_kappa": 0.5224521072796935,
+      "macro": {
+        "precision": 0.5962398870434826,
+        "recall": 0.48778356152794994,
+        "f1": 0.49385701635398516
+      },
+      "weighted": {
+        "precision": 0.7482129969360587,
+        "recall": 0.7472283813747228,
+        "f1": 0.7341432925744453
+      },
+      "per_class": {
+        "anger": {
+          "precision": 0.16666666666666666,
+          "recall": 0.06666666666666667,
+          "f1": 0.09523809523809523,
+          "support": 45
+        },
+        "disgust": {
+          "precision": 0.125,
+          "recall": 0.1694915254237288,
+          "f1": 0.14388489208633093,
+          "support": 59
+        },
+        "fear": {
+          "precision": 0.9285714285714286,
+          "recall": 0.52,
+          "f1": 0.6666666666666666,
+          "support": 25
+        },
+        "happiness": {
+          "precision": 0.6146788990825688,
+          "recall": 0.9710144927536232,
+          "f1": 0.7528089887640449,
+          "support": 69
+        },
+        "neutral": {
+          "precision": 0.8387622149837134,
+          "recall": 0.8684654300168634,
+          "f1": 0.8533554266777134,
+          "support": 593
+        },
+        "sadness": {
+          "precision": 0.5,
+          "recall": 0.03571428571428571,
+          "f1": 0.06666666666666667,
+          "support": 28
+        },
+        "surprise": {
+          "precision": 1.0,
+          "recall": 0.7831325301204819,
+          "f1": 0.8783783783783784,
+          "support": 83
+        }
+      },
+      "confusion_matrix": [
+        [
+          3,
+          18,
+          0,
+          4,
+          20,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0,
+          10,
+          39,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          13,
+          6,
+          5,
+          1,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          67,
+          0,
+          0,
+          0
+        ],
+        [
+          13,
+          42,
+          1,
+          22,
+          515,
+          0,
+          0
+        ],
+        [
+          0,
+          10,
+          0,
+          0,
+          17,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          18,
+          0,
+          65
+        ]
+      ]
+    },
+    "threshold_sweep": [
+      {
+        "tau_au": 0.1,
+        "accuracy": 0.532150776053215,
+        "balanced_accuracy": 0.4779583812788095,
+        "macro_f1": 0.4454251823350642
+      },
+      {
+        "tau_au": 0.15,
+        "accuracy": 0.614190687361419,
+        "balanced_accuracy": 0.5087388868445626,
+        "macro_f1": 0.4868524210365996
+      },
+      {
+        "tau_au": 0.2,
+        "accuracy": 0.6784922394678492,
+        "balanced_accuracy": 0.4996794167039967,
+        "macro_f1": 0.49934096887178814
+      },
+      {
+        "tau_au": 0.25,
+        "accuracy": 0.720620842572062,
+        "balanced_accuracy": 0.49387314256026954,
+        "macro_f1": 0.4974958873455114
+      },
+      {
+        "tau_au": 0.3,
+        "accuracy": 0.7472283813747228,
+        "balanced_accuracy": 0.48778356152794994,
+        "macro_f1": 0.49385701635398516
+      },
+      {
+        "tau_au": 0.35,
+        "accuracy": 0.7760532150776053,
+        "balanced_accuracy": 0.47974411750100693,
+        "macro_f1": 0.4898419582002759
+      },
+      {
+        "tau_au": 0.4,
+        "accuracy": 0.7860310421286031,
+        "balanced_accuracy": 0.4715772494345067,
+        "macro_f1": 0.48637574356120605
+      },
+      {
+        "tau_au": 0.5,
+        "accuracy": 0.7838137472283814,
+        "balanced_accuracy": 0.42914311198478167,
+        "macro_f1": 0.4560764106458203
+      },
+      {
+        "tau_au": 0.6,
+        "accuracy": 0.7738359201773836,
+        "balanced_accuracy": 0.3842698436257145,
+        "macro_f1": 0.40790938346992994
+      }
+    ],
+    "rule_a_ablation": {
+      "description": "graded prototype match + global evidence gate S_MIN",
+      "threshold_sweep": [
+        {
+          "tau_au": 0.1,
+          "accuracy": 0.30155210643015523,
+          "balanced_accuracy": 0.3902150100191532,
+          "macro_f1": 0.27881507617491563
+        },
+        {
+          "tau_au": 0.15,
+          "accuracy": 0.37915742793791574,
+          "balanced_accuracy": 0.3817367725957741,
+          "macro_f1": 0.3110560956655011
+        },
+        {
+          "tau_au": 0.2,
+          "accuracy": 0.4623059866962306,
+          "balanced_accuracy": 0.37794135399575096,
+          "macro_f1": 0.31097779342345255
+        },
+        {
+          "tau_au": 0.25,
+          "accuracy": 0.5532150776053215,
+          "balanced_accuracy": 0.3890629435990106,
+          "macro_f1": 0.3257317303664515
+        },
+        {
+          "tau_au": 0.3,
+          "accuracy": 0.6208425720620843,
+          "balanced_accuracy": 0.4052087532927344,
+          "macro_f1": 0.3494399735719866
+        },
+        {
+          "tau_au": 0.35,
+          "accuracy": 0.6862527716186253,
+          "balanced_accuracy": 0.41978362437321437,
+          "macro_f1": 0.3740498489453157
+        },
+        {
+          "tau_au": 0.4,
+          "accuracy": 0.7161862527716186,
+          "balanced_accuracy": 0.4354058099232381,
+          "macro_f1": 0.3944072464826445
+        },
+        {
+          "tau_au": 0.5,
+          "accuracy": 0.7782705099778271,
+          "balanced_accuracy": 0.4417675623356116,
+          "macro_f1": 0.4192929950048783
+        },
+        {
+          "tau_au": 0.6,
+          "accuracy": 0.8181818181818182,
+          "balanced_accuracy": 0.4458927957806528,
+          "macro_f1": 0.43547389851295687
+        }
+      ],
+      "metrics": {
+        "accuracy": 0.6208425720620843,
+        "balanced_accuracy": 0.4052087532927344,
+        "cohen_kappa": 0.3875007942054769,
+        "macro": {
+          "precision": 0.5151440324413519,
+          "recall": 0.4052087532927344,
+          "f1": 0.3494399735719866
+        },
+        "weighted": {
+          "precision": 0.7301875492138231,
+          "recall": 0.6208425720620843,
+          "f1": 0.6427309372088128
+        },
+        "per_class": {
+          "anger": {
+            "precision": 0.12781954887218044,
+            "recall": 0.7555555555555555,
+            "f1": 0.21864951768488747,
+            "support": 45
+          },
+          "disgust": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 59
+          },
+          "fear": {
+            "precision": 1.0,
+            "recall": 0.04,
+            "f1": 0.07692307692307693,
+            "support": 25
+          },
+          "happiness": {
+            "precision": 0.4375,
+            "recall": 0.30434782608695654,
+            "f1": 0.358974358974359,
+            "support": 69
+          },
+          "neutral": {
+            "precision": 0.8757763975155279,
+            "recall": 0.7133220910623946,
+            "f1": 0.7862453531598513,
+            "support": 593
+          },
+          "sadness": {
+            "precision": 0.3333333333333333,
+            "recall": 0.07142857142857142,
+            "f1": 0.11764705882352941,
+            "support": 28
+          },
+          "surprise": {
+            "precision": 0.8315789473684211,
+            "recall": 0.9518072289156626,
+            "f1": 0.8876404494382022,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            34,
+            1,
+            0,
+            0,
+            8,
+            2,
+            0
+          ],
+          [
+            37,
+            0,
+            0,
+            3,
+            19,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            1,
+            5,
+            11,
+            0,
+            5
+          ],
+          [
+            48,
+            0,
+            0,
+            21,
+            0,
+            0,
+            0
+          ],
+          [
+            138,
+            1,
+            0,
+            19,
+            423,
+            2,
+            10
+          ],
+          [
+            6,
+            1,
+            0,
+            0,
+            18,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            79
+          ]
+        ]
+      }
+    },
+    "subject_calibrated_ablation": {
+      "description": "subject's own neutral frame subtracted from the AU vector before rule B; optimistic -- it consumes the neutral frames it is scored on",
+      "subjects_with_baseline": 902,
+      "metrics": {
+        "accuracy": 0.8237250554323725,
+        "balanced_accuracy": 0.48526876395250224,
+        "cohen_kappa": 0.6244805835792406,
+        "macro": {
+          "precision": 0.5574468085106383,
+          "recall": 0.48526876395250224,
+          "f1": 0.49958839204615746
+        },
+        "weighted": {
+          "precision": 0.7472598323662153,
+          "recall": 0.8237250554323725,
+          "f1": 0.7743735005187551
+        },
+        "per_class": {
+          "anger": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 45
+          },
+          "disgust": {
+            "precision": 0.3,
+            "recall": 0.15254237288135594,
+            "f1": 0.20224719101123595,
+            "support": 59
+          },
+          "fear": {
+            "precision": 1.0,
+            "recall": 0.48,
+            "f1": 0.6486486486486487,
+            "support": 25
+          },
+          "happiness": {
+            "precision": 0.7666666666666667,
+            "recall": 1.0,
+            "f1": 0.8679245283018868,
+            "support": 69
+          },
+          "neutral": {
+            "precision": 0.8354609929078014,
+            "recall": 0.9932546374367622,
+            "f1": 0.9075500770416025,
+            "support": 593
+          },
+          "sadness": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 28
+          },
+          "surprise": {
+            "precision": 1.0,
+            "recall": 0.7710843373493976,
+            "f1": 0.8707482993197279,
+            "support": 83
+          }
+        },
+        "confusion_matrix": [
+          [
+            0,
+            11,
+            0,
+            4,
+            30,
+            0,
+            0
+          ],
+          [
+            0,
+            9,
+            0,
+            7,
+            43,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            12,
+            7,
+            5,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            69,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            3,
+            589,
+            0,
+            0
+          ],
+          [
+            0,
+            9,
+            0,
+            0,
+            19,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            19,
+            0,
+            64
+          ]
+        ]
+      }
+    }
+  },
+  "deep_learning": {
+    "diagnostics": {
+      "faces_detected": 902,
+      "faces_missed": 0,
+      "seconds_total": 34.62,
+      "ms_per_image": 38.38,
+      "mean_max_softmax": 0.7775,
+      "trainable_parameters": 1485831
+    },
+    "metrics": {
+      "accuracy": 0.7150776053215078,
+      "balanced_accuracy": 0.509600891728847,
+      "cohen_kappa": 0.5277025072225776,
+      "macro": {
+        "precision": 0.5770498379726962,
+        "recall": 0.509600891728847,
+        "f1": 0.4791225087362378
+      },
+      "weighted": {
+        "precision": 0.8339918052780139,
+        "recall": 0.7150776053215078,
+        "f1": 0.745265764230378
+      },
+      "per_class": {
+        "anger": {
+          "precision": 0.09876543209876543,
+          "recall": 0.17777777777777778,
+          "f1": 0.12698412698412698,
+          "support": 45
+        },
+        "disgust": {
+          "precision": 1.0,
+          "recall": 0.13559322033898305,
+          "f1": 0.23880597014925373,
+          "support": 59
+        },
+        "fear": {
+          "precision": 0.19230769230769232,
+          "recall": 0.2,
+          "f1": 0.19607843137254902,
+          "support": 25
+        },
+        "happiness": {
+          "precision": 0.7640449438202247,
+          "recall": 0.9855072463768116,
+          "f1": 0.8607594936708861,
+          "support": 69
+        },
+        "neutral": {
+          "precision": 0.9254901960784314,
+          "recall": 0.7959527824620574,
+          "f1": 0.8558476881233001,
+          "support": 593
+        },
+        "sadness": {
+          "precision": 0.09821428571428571,
+          "recall": 0.39285714285714285,
+          "f1": 0.15714285714285714,
+          "support": 28
+        },
+        "surprise": {
+          "precision": 0.9605263157894737,
+          "recall": 0.8795180722891566,
+          "f1": 0.9182389937106918,
+          "support": 83
+        }
+      },
+      "confusion_matrix": [
+        [
+          8,
+          0,
+          3,
+          0,
+          16,
+          18,
+          0
+        ],
+        [
+          41,
+          8,
+          1,
+          2,
+          5,
+          2,
+          0
+        ],
+        [
+          2,
+          0,
+          5,
+          5,
+          6,
+          4,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          68,
+          1,
+          0,
+          0
+        ],
+        [
+          20,
+          0,
+          11,
+          14,
+          472,
+          76,
+          0
+        ],
+        [
+          7,
+          0,
+          4,
+          0,
+          6,
+          11,
+          0
+        ],
+        [
+          3,
+          0,
+          2,
+          0,
+          4,
+          1,
+          73
+        ]
+      ]
+    }
+  },
+  "agreement": {
+    "both_correct": 551,
+    "only_facs_correct": 123,
+    "only_dl_correct": 94,
+    "both_wrong": 134,
+    "predictions_identical": 584
+  }
+}

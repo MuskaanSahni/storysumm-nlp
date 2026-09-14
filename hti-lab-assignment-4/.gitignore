@@ -1,0 +1,6 @@
+# Third-party inputs, fetched by URL (see README.md) -- not redistributed here
+data/
+models/
+
+# Intermediate render of the report; the PDF is the deliverable
+*.html

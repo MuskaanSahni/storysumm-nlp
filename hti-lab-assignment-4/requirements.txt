@@ -1,0 +1,16 @@
+# Approach 1 -- AU extraction
+mediapipe==1.0.1
+
+# Approach 2 -- FER-2013 CNN (CPU is sufficient; no GPU needed)
+tensorflow-cpu==2.21.0
+tf-keras
+
+# Shared: image I/O, metrics, figures
+opencv-python-headless
+numpy
+scikit-learn
+matplotlib
+
+# Report generation
+weasyprint
+pygments
